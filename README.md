@@ -18,6 +18,7 @@ This project acts as a full-stack web application with an autonomous AI opponent
 This project is still in active development and being built using an AI coding agent pipeline using Claude Sonnet 5.5 integrated into my terminal in VSCdoe. 
 
 
-## No Setup - Active Website Link
+## No Setup - Active Game & Rules Links
 
-- [Pokemon Arena! Web Game](https://pokemon-arena-fen0.onrender.com/)
+- [Pokemon Arena! Web Game](https://pokemon-arena-game.onrender.com/)
+- [Pokemon Arena! Rules](https://pokemon-arena-rules.onrender.com/home/overview)
