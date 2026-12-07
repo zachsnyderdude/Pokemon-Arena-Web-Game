@@ -187,6 +187,38 @@ export function RulesLink({ className = '' }) {
   )
 }
 
+/* Pause button (single-player games only), beside the rules link. */
+export function PauseButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Pause game"
+      title="Pause game"
+      data-pause-button
+      className="shrink-0 self-stretch flex items-center justify-center gap-1 w-11 rounded-xl bg-black/70 border-2 border-yellow-400/80
+        text-yellow-300 shadow-lg backdrop-blur-sm hover:bg-yellow-400 hover:text-black transition-colors"
+    >
+      <span aria-hidden="true" className="w-1.5 h-4 rounded-sm bg-current" />
+      <span aria-hidden="true" className="w-1.5 h-4 rounded-sm bg-current" />
+    </button>
+  )
+}
+
+/* The pause menu covers the whole board. ✕, a click outside or Escape resumes. */
+export function PauseMenu({ onResume, onRestart, onQuit }) {
+  return (
+    <PromptFrame onClose={onResume} z="z-[9900]" backdrop="bg-black/75 backdrop-blur-sm" label="Game paused" dataAttrs={{ 'data-pause-menu': true }}>
+      <PromptTitle>Game paused</PromptTitle>
+      <div className="flex flex-col gap-2 mt-3">
+        <button type="button" onClick={onResume} className={promptButton.primary}>Resume</button>
+        <button type="button" onClick={onRestart} className={promptButton.secondary}>Restart game</button>
+        <button type="button" onClick={onQuit} className={promptButton.secondary}>Back to start page</button>
+      </div>
+    </PromptFrame>
+  )
+}
+
 /* A tiny note that hovers over the spot you clicked when a move was refused and fades away after a couple of seconds. */
 export function RefusalToast({ toast }) {
   if (!toast) return null

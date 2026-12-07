@@ -44,7 +44,9 @@ export default function OnlineLobby({ online, options, pokemon, onPokemon, onBac
           <div className="max-w-md text-center text-white font-semibold bg-black/70 border border-yellow-400/60 rounded-xl p-4">
             {status === 'checking'
               ? 'Checking the server…'
-              : 'Online play is not available here. It needs the game server (node server.js), not just the development page.'}
+              : online.updateRequired
+                ? 'Update the app to play online: the server has newer game rules.'
+                : 'Online play is not available here. It needs the game server (node server.js), not just the development page.'}
           </div>
         ) : (
           <>

@@ -17,6 +17,11 @@ let attachOnline = null;
 let onlineError = null;      // why online play is off (shown by /api/online, so a bad deploy is easy to diagnose)
 try { ({ attachOnline } = require('./src/online/wsServer')); } catch (err) { onlineError = err.message; console.warn('Online play is off:', err.message); }   // needs the `ws` package
 
+const { rulesHash } = require('./src/rulesHash');
+
+let rules = null;            // lets the desktop app notice it is out of date
+try { rules = rulesHash(); } catch (err) { console.warn('No rules hash:', err.message); }
+
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = path.resolve(__dirname, 'client', 'dist');
 const MAX_BODY_BYTES = 256 * 1024;
@@ -102,7 +107,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/opponent') {
     return handleApi(req, res).catch(() => sendJson(res, 500, { error: 'Server error.' }));
   }
-  if (url.pathname === '/api/online') return sendJson(res, 200, { available: !!online, ...(online ? online.matchmaker.stats() : { reason: onlineError }) });
+  if (url.pathname === '/api/online') return sendJson(res, 200, { available: !!online, rules, ...(online ? online.matchmaker.stats() : { reason: onlineError }) });
   if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
 

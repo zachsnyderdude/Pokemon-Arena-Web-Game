@@ -31,6 +31,9 @@ build/
 # The browser-tab icon (client/index.html links to /pokeball-pokemon.svg)
 !public/pokeball-pokemon.svg
 
+# Desktop app installers (desktop/, built by `npm run dist`)
+desktop/release/
+
 # Old code snapshots and logs
 codebase_snapshot.txt
 *.log

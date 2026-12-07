@@ -23,7 +23,7 @@ import { STATUS_DETAILS } from './data/rulesText'
 import { BonusLine } from './components/BonusLine'
 import {
   PhaseBar, CardContextMenu, ConfirmDialog, QuestionDialog, SyncDialog, BoardRow, MatArea, PokemonSelector, OpponentModeToggle,
-  InfoPopup, RefusalToast, RulesLink, PANEL_BOX, PANEL_TEXT,
+  InfoPopup, RefusalToast, RulesLink, PauseButton, PauseMenu, PANEL_BOX, PANEL_TEXT,
 } from './components/GameChrome'
 import { useDeckPreloader } from './hooks/useDeckPreloader'
 import { useCardRegistry }  from './hooks/useCardRegistry'
@@ -77,7 +77,7 @@ export default function App() {
   const g = useGame(registry, promptsOn, online)
   const showPrompts = g.prompts        // always true inside the tutorial
   const { game } = g
-  const music = useBattleMusic(!!game)   // battle music starts once the Pokémon are chosen (Start Battle!)
+  const music = useBattleMusic(!!game, g.paused)   // battle music starts once the Pokémon are chosen (Start Battle!)
 
   const [screen, setScreen] = useState('start')   // 'start' menu or 'select' (pick Pokémon) before a game
   const [playerPokemon,   setPlayerPokemon]   = useState('charizard')
@@ -107,9 +107,15 @@ export default function App() {
     })
   })
 
+  /* Close every pop-up, menu and drag (leaving or restarting a game) */
+  const clearUi = () => {
+    setDrag(null); setMenu(null); setConfirm(null); setQuestion(null); setGrid(null); setOverlay(null); setHover(null)
+  }
+  const backToStart = () => { clearUi(); setScreen('start'); g.endGame() }
+
   /* Reload game: drop everything and go back to a clean start screen */
   const reloadGame = () => {
-    setDrag(null); setMenu(null); setConfirm(null); setQuestion(null); setGrid(null); setOverlay(null); setHover(null)
+    clearUi()
     setPlayerPokemon('charizard'); setOpponentPokemon('gengar')
     online.leave()
     g.endGame()
@@ -125,6 +131,7 @@ export default function App() {
         onStart={() => setScreen('select')}
         onOnline={() => setScreen('online')}
         onlineAvailable={online.status !== 'unavailable'}
+        updateRequired={online.updateRequired}
         onTutorial={() => { setPlayerPokemon('pikachu'); setOpponentPokemon('gengar'); g.startGame('pikachu', 'gengar', { tutorial: true }) }}
         onTogglePrompts={() => setPromptsOn(!promptsOn)}
         onReload={reloadGame}
@@ -636,6 +643,14 @@ export default function App() {
         onDecline={() => run({ actionType: 'SYNC_DECLINE' })}
       />
 
+      {g.paused && (
+        <PauseMenu
+          onResume={() => g.setPaused(false)}
+          onRestart={() => { clearUi(); g.startGame(playerPokemon, opponentPokemon, { tutorial: g.tutorial }) }}
+          onQuit={backToStart}
+        />
+      )}
+
       <ConfirmDialog
         confirm={confirm}
         onNo={() => setConfirm(null)}
@@ -654,9 +669,7 @@ export default function App() {
         <TutorialDoneOverlay
           onBack={(turnOff) => {
             if (turnOff) setPromptsOn(false)
-            setDrag(null); setMenu(null); setConfirm(null); setQuestion(null); setGrid(null); setOverlay(null); setHover(null)
-            setScreen('start')
-            g.endGame()
+            backToStart()
           }}
         />
       )}
@@ -671,7 +684,7 @@ export default function App() {
             </div>
           )}
           <button
-            onClick={() => { setDrag(null); setMenu(null); setConfirm(null); setQuestion(null); setGrid(null); setOverlay(null); setHover(null); setScreen('start'); g.endGame() }}
+            onClick={backToStart}
             className="px-8 py-3 rounded-2xl bg-white/20 text-white font-bold text-lg hover:bg-white/30 transition-all"
           >
             {g.online ? 'Back to menu' : 'Play Again'}
@@ -684,7 +697,11 @@ export default function App() {
         {/* Opponent row — mirrored: their hand sits on THEIR right (screen left) */}
         <BoardRow side="opponent" mirrored grow={rowGrow(OPP)}>
           <div className="shrink-0 w-36 lg:w-44 flex flex-col items-end gap-1.5 p-1">
-            <RulesLink />
+            {/* wider than its column on purpose: it spills to the left, so the link stays put */}
+            <div className="relative z-30 flex items-center gap-2">
+              {!g.online && !gameOver && !g.tutorialDone && <PauseButton onClick={() => { setHover(null); g.setPaused(true) }} />}
+              <RulesLink />
+            </div>
           </div>
 
           <MatArea shift={-1} reserveLeft dim={decision !== null && decision !== OPP}>

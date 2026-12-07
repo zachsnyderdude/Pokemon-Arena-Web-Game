@@ -18,6 +18,16 @@ This project acts as a full-stack web application with an autonomous AI opponent
 This project is still in active development and being built using an AI coding agent pipeline using Claude Sonnet 5.5 integrated into my terminal in VSCdoe. 
 
 
+## Desktop App (Windows)
+
+```
+cd client && npm install
+cd ../desktop && npm install
+npm run dist
+```
+
+This creates an installer (`pokemonArenaSetup-<version>.exe`) and a portable app (`pokemonArenaPortable-<version>.exe`) in `desktop/release/`. The app is not code-signed, so Windows SmartScreen will warn on first run ("More info" > "Run anyway"). Playing against the Offline Bot needs no internet; the LLM opponent and online play use the hosted server.
+
 ## No Setup - Active Website Link
 
-- [Pokemon Arena! Web Game](https://pokemon-arena-fen0.onrender.com/)
+- [Pokemon Arena! Web Game](https://pokemon-arena-game.onrender.com/)

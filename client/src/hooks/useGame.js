@@ -19,6 +19,9 @@
  *
  * While the opponent decides, `isOpponentThinking` is true and the UI locks your controls.
  *
+ * Pause (`paused` / `setPaused`, single player only): the opponent does not move. A decision that arrives
+ * meanwhile is held until you resume, so an LLM request is never wasted.
+ *
  * Pop-ups (`popup` / `closePopup`): a refused move (showNotice) also opens a pop-up in the middle of
  * the screen, and each of YOUR phases opens a "what can I do now?" tip (data/phaseTips.js), unless the
  * player switched prompts off (`promptsOn`, from usePrompts; remembered).
@@ -49,7 +52,10 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
   const [llmTripped, setLlmTripped] = useState(false)               // switched off after 3 failures in a row (this session only)
   const [errorPopup, setErrorPopup] = useState(null)                 // { kind: 'error', title, lines }
   const [dismissedTip, setDismissedTip] = useState(null)             // the phase whose tip was already closed
+  const [pauseRequested, setPaused] = useState(false)
   const noticeTimer = useRef(null)
+  const resumeWaiters = useRef([])                                   // opponent moves held back by the pause
+  const pausedRef = useRef(false)
 
   // Which seat is yours: always 0 in a local game, 0 or 1 online (the server decides who goes first).
   const YOU = game ? (game.mySeat ?? 0) : 0
@@ -63,6 +69,15 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
   const yourTurnNumber = game ? Math.ceil(game.state.turnNumber / 2) : 1
 
   const bump = useCallback(() => setVersion(v => v + 1), [])
+
+  const paused = pauseRequested && !isOnline
+  useEffect(() => {
+    pausedRef.current = paused
+    if (!paused) resumeWaiters.current.splice(0).forEach(resume => resume())
+  }, [paused])
+  const whenResumed = useCallback(() => (pausedRef.current
+    ? new Promise(resolve => resumeWaiters.current.push(resolve))
+    : Promise.resolve()), [])
 
   /** Run an engine action for `actor` and tell the battle scene what happened (attack / defense moves only). */
   const play = useCallback((game, action, actor) => {
@@ -171,6 +186,7 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
     setErrorPopup(null)
     setDismissedTip(null)
     setLlmTripped(false)
+    setPaused(false)
     bump()
   }, [cardData, bump])
 
@@ -192,6 +208,7 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
     setNotice(null)
     setErrorPopup(null)
     setDismissedTip(null)
+    setPaused(false)
     bump()
   }, [cardData, bump])
 
@@ -215,6 +232,7 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
     setLlmTripped(false)
     setTutorial(false)
     setBattleEvents([])
+    setPaused(false)
     setGame(null)
     bump()
   }, [bump, online])
@@ -264,6 +282,7 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
         // LLM: no artificial delay (the request itself takes time). Offline bot: ~1.5 s simulated thinking.
         const decision = await getOpponentDecision(game, { actor: OPPONENT, llm: llmEnabled ? {} : null })
         action = decision.action
+        await whenResumed()
         if (!cancelled) {
           if (decision.source === 'fallback' && isLlmBreakerOpen(game)) {
             // 3rd failure in a row: flip the toggle to Offline Bot instead of failing on every move
@@ -293,7 +312,7 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
     })()
 
     return () => { cancelled = true }
-  }, [game, version, bump, llmEnabled, showNotice, tutorialDone, play, isOnline, OPPONENT])
+  }, [game, version, bump, llmEnabled, showNotice, tutorialDone, play, isOnline, OPPONENT, whenResumed])
 
   // Dev server only: lets browser tests / the console poke the running game (window.__arena.game)
   useEffect(() => {
@@ -316,6 +335,8 @@ export function useGame(cardData, savedPromptsOn = true, online = null) {
     endGame,
     dispatch,
     undo,
+    paused,
+    setPaused,
     mutate,
     bump,
     isOpponentThinking: !!game && !tutorialDone && game.decisionMaker() === OPPONENT,

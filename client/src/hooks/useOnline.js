@@ -21,6 +21,8 @@ const PING_MS = 20000
 const RETRY_MS = [500, 1000, 2000, 4000, 8000]
 
 function wsUrl() {
+  // The desktop app's page is not served by the game server, so it says where the server is (desktop/preload.js)
+  if (window.arenaDesktop?.wsUrl) return window.arenaDesktop.wsUrl
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
 }
 function loadToken() {
@@ -41,6 +43,7 @@ export function useOnline() {
   const [opponentAway, setOpponentAway] = useState(null)  // { until } while the other player is disconnected
   const [result, setResult] = useState(null)              // { winnerSeat, reason } when the server ends the match
   const [matchCode, setMatchCode] = useState(null)        // code of the match being played
+  const [updateRequired, setUpdateRequired] = useState(false)  // desktop app older than the server
 
   const handlers = useRef({})
   const socket = useRef(null)
@@ -57,7 +60,11 @@ export function useOnline() {
     let stale = false
     fetch('/api/online', { headers: { Accept: 'application/json' } })
       .then(r => r.json())
-      .then(d => { if (!stale) setStatus(s => (s === 'checking' ? (d && d.available ? 'idle' : 'unavailable') : s)) })
+      .then(d => {
+        if (stale) return
+        setUpdateRequired(!!d?.updateRequired)
+        setStatus(s => (s === 'checking' ? (d && d.available ? 'idle' : 'unavailable') : s))
+      })
       .catch(() => { if (!stale) setStatus(s => (s === 'checking' ? 'unavailable' : s)) })
     return () => { stale = true }
   }, [])
@@ -195,7 +202,7 @@ export function useOnline() {
   useEffect(() => () => { closing.current = true; stopTimers(); socket.current?.close() }, [])
 
   return {
-    status, connected, roomCode, error, opponentAway, result, matchCode,
+    status, connected, roomCode, error, opponentAway, result, matchCode, updateRequired,
     available: status !== 'unavailable' && status !== 'checking',
     setHandlers: (h) => { handlers.current = h },
     quick, create, join, leave, sendAction, forfeit,

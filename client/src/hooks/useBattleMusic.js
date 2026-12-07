@@ -5,7 +5,7 @@
  * `music-playlist` plugin in vite.config.js) in a shuffled order, forever, crossfading from one song
  * into the next so there is no gap or hard cut.
  *
- *   const music = useBattleMusic(gameIsRunning)
+ *   const music = useBattleMusic(gameIsRunning, gameIsPaused)   pausing stops the song where it is
  *   music.enabled / music.setEnabled(bool)     on / off (remembered)
  *   music.volume  / music.setVolume(0..1)      master volume (remembered)
  *   music.available                            false when the music folder is empty
@@ -62,6 +62,7 @@ class CrossfadePlayer {
     this.lastUrl = null
     this.errors = 0
     this.running = false
+    this.paused = false
     this.tick = null
     this.ctx = null
   }
@@ -168,7 +169,10 @@ class CrossfadePlayer {
     this.tracks.push(t)
     this.onTitle(titleOf(url))
 
-    t.audio.play().then(() => this.fade(t, 1, ms)).catch(() => {
+    t.audio.play().then(() => {
+      this.fade(t, 1, ms)
+      if (this.paused) t.audio.pause()
+    }).catch(() => {
       // the browser blocked sound until the next click / key press: start then
       const resume = () => {
         window.removeEventListener('pointerdown', resume)
@@ -180,9 +184,20 @@ class CrossfadePlayer {
     })
   }
 
+  /** Hold every song where it is, or carry on from there. */
+  setPaused(on) {
+    this.paused = on
+    if (!this.running) return      // songs that are fading out after the battle stay as they are
+    for (const t of this.tracks) {
+      if (on) t.audio.pause()
+      else t.audio.play().catch(() => {})
+    }
+  }
+
   start() {
     if (this.running || this.urls.length === 0) return
     this.running = true
+    this.paused = false
     this.errors = 0
     this.unlock()
     this.queue = shuffled(this.urls, this.lastUrl)
@@ -190,7 +205,7 @@ class CrossfadePlayer {
     // crossfade into the next song a few seconds before this one ends
     this.tick = setInterval(() => {
       const t = this.current
-      if (!t || t.crossing) return
+      if (!t || t.crossing || this.paused) return
       const { duration, currentTime } = t.audio
       if (Number.isFinite(duration) && duration > 0 && duration - currentTime <= FADE_MS / 1000) {
         t.crossing = true
@@ -208,7 +223,7 @@ class CrossfadePlayer {
   }
 }
 
-export function useBattleMusic(active) {
+export function useBattleMusic(active, paused = false) {
   const [enabled, setEnabledState] = useState(() => load(ENABLED_KEY, true))
   const [volume, setVolumeState] = useState(() => {
     const v = Number(load(VOLUME_KEY, 0.5))
@@ -225,6 +240,8 @@ export function useBattleMusic(active) {
     p.start()
     return () => p.stop()
   }, [active])
+
+  useEffect(() => { player.current.setPaused(paused) }, [paused])
 
   // Volume / on-off changes apply to the songs that are playing right now
   useEffect(() => { player.current.setMaster(enabled ? volume : 0) }, [enabled, volume])

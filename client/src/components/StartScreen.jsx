@@ -27,7 +27,7 @@ const BTN = `w-full px-4 py-2.5 rounded-xl text-center text-lg font-black tracki
   hover:bg-yellow-400 hover:text-black active:scale-95 transition-colors
   disabled:opacity-50 disabled:hover:bg-black/75 disabled:hover:text-white disabled:cursor-not-allowed`
 
-export default function StartScreen({ ready, promptsOn, onStart, onOnline, onlineAvailable = true, onTutorial, tutorialReady = true, onTogglePrompts, onReload }) {
+export default function StartScreen({ ready, promptsOn, onStart, onOnline, onlineAvailable = true, updateRequired = false, onTutorial, tutorialReady = true, onTogglePrompts, onReload }) {
   return (
     <div className="relative flex items-center justify-center app-screen overflow-hidden select-none" style={BACKGROUND} data-start-screen>
       <div className="absolute inset-0 bg-black/25 pointer-events-none" />
@@ -43,7 +43,7 @@ export default function StartScreen({ ready, promptsOn, onStart, onOnline, onlin
             {ready ? 'Start' : 'Loading cards…'}
           </button>
           <button type="button" className={BTN} onClick={onOnline} disabled={!ready || !onlineAvailable} data-start-online title={onlineAvailable ? undefined : 'Online play needs the game server'}>
-            Play Online
+            {updateRequired ? 'Update the app to play online' : 'Play Online'}
           </button>
           <button type="button" className={BTN} onClick={onTutorial} disabled={!ready || !tutorialReady}>
             Tutorial{tutorialReady ? '' : ' (coming soon)'}

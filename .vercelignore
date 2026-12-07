@@ -4,5 +4,6 @@ client/node_modules
 client/dist
 public/assets/raw
 test
+desktop
 eng.traineddata
 .env

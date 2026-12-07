@@ -1,0 +1,54 @@
+{
+  "name": "pokemon-arena-desktop",
+  "version": "1.0.0",
+  "description": "Pokémon Arena! desktop app",
+  "author": "Zach Snyder",
+  "private": true,
+  "type": "commonjs",
+  "main": "main.js",
+  "scripts": {
+    "build:web": "npm --prefix ../client run build",
+    "start": "electron .",
+    "dist": "npm run build:web && electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.zachsnyder.pokemonarena",
+    "productName": "PokemonArena",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.js",
+      "lib/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../client/dist",
+        "to": "web"
+      }
+    ],
+    "win": {
+      "icon": "assets/pokeball-pokemon-256.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Pokemon Arena",
+      "artifactName": "pokemonArenaSetup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "pokemonArenaPortable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

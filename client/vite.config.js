@@ -135,6 +135,18 @@ function musicPlaylist() {
   }
 }
 
+/** Records which version of the rules this build plays by; the desktop app compares it with the server's. */
+function rulesHashFile() {
+  const { rulesHash } = createRequire(import.meta.url)('../src/rulesHash.js')
+  return {
+    name: 'rules-hash',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'rules-hash.json', source: JSON.stringify({ rules: rulesHash() }) })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // '' = load every variable (including OPENROUTER_*, which have no VITE_ prefix) from ../.env, server side only
@@ -147,6 +159,7 @@ export default defineConfig(({ mode }) => {
     opponentProxy(env),
     dropRawAssets(),
     musicPlaylist(),
+    rulesHashFile(),
   ],
   resolve: {
     alias: {

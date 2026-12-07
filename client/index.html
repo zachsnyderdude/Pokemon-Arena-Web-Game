@@ -19,6 +19,7 @@
        * device sideways" message instead (the board is a landscape layout).
        */
       (function () {
+        if (window.arenaDesktop) return   // the desktop app scales its own window (desktop/main.js)
         var DESIGN_W = 1280, DESIGN_H = 720
         var meta = document.getElementById('viewport')
         var root = document.documentElement
