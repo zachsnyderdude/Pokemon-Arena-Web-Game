@@ -28,6 +28,7 @@ npm run dist
 
 This creates an installer (`pokemonArenaSetup-<version>.exe`) and a portable app (`pokemonArenaPortable-<version>.exe`) in `desktop/release/`. The app is not code-signed, so Windows SmartScreen will warn on first run ("More info" > "Run anyway"). Playing against the Offline Bot needs no internet; the LLM opponent and online play use the hosted server.
 
-## No Setup - Active Website Link
+## No Setup - Active Game & Rules Links
 
 - [Pokemon Arena! Web Game](https://pokemon-arena-game.onrender.com/)
+- [Pokemon Arena! Rules](https://pokemon-arena-rules.onrender.com/home/overview)
